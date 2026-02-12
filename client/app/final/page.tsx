@@ -41,9 +41,15 @@ interface Client {
   clientStatus: string;
   Reruirements: string;
   requirements?: { date: string; description: string }[];
-  totalPayment?: string;
-  receivedPayment?: string;
+  projectPayment?: string;
+  initialPayment?: string;
+  initialPaymentDate?: string;
+  midPayment?: string;
+  midPaymentDate?: string;
+  finalPayment?: string;
+  finalPaymentDate?: string;
   duePayment?: string;
+  projectTimeline?: string;
   assignedEmployee?: string;
   followups?: { date: string; notes: string }[];
   files?: { type: string; path: string }[];
@@ -52,7 +58,7 @@ interface Client {
 const Page = () => {
   const [clients, setClients] = useState<Client[]>([]);
   const [viewClient, setViewClient] = useState<Client | null>(null);
-  const [editPayment, setEditPayment] = useState<{ id: string; totalPayment: string; receivedPayment: string; duePayment: string } | null>(null);
+  const [editPayment, setEditPayment] = useState<{ id: string; projectPayment: string; initialPayment: string; midPayment: string; finalPayment: string; duePayment: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [paymentFilter, setPaymentFilter] = useState<string>('All');
@@ -81,7 +87,24 @@ const Page = () => {
     try {
       const formData = new FormData();
       const client = clients.find(c => c._id === editPayment.id);
-      formData.append('data', JSON.stringify({ ...client, ...editPayment }));
+      const today = new Date().toISOString();
+      
+      const updatedData = {
+        ...client,
+        ...editPayment
+      };
+      
+      // Set midPaymentDate only if midPayment has value and date doesn't exist
+      if (editPayment.midPayment && parseFloat(editPayment.midPayment) > 0 && !client?.midPaymentDate) {
+        updatedData.midPaymentDate = today;
+      }
+      
+      // Set finalPaymentDate only if finalPayment has value and date doesn't exist
+      if (editPayment.finalPayment && parseFloat(editPayment.finalPayment) > 0 && !client?.finalPaymentDate) {
+        updatedData.finalPaymentDate = today;
+      }
+      
+      formData.append('data', JSON.stringify(updatedData));
       
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/clients/${editPayment.id}`, {
         method: 'PUT',
@@ -144,7 +167,7 @@ const Page = () => {
         <div className="mb-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
             <div>
-              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">Final Clients</h1>
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">Clients</h1>
               <p className="text-gray-600">Successfully converted and completed clients</p>
             </div>
             <div className="bg-white px-6 py-4 rounded-lg border border-gray-200 shadow-sm">
@@ -159,9 +182,9 @@ const Page = () => {
                 <div className="h-8 w-px bg-gray-200"></div>
                 <div className="text-center">
                   <div className="flex items-center justify-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-gray-600" />
+                    <span className="text-xl font-bold text-gray-600">रु</span>
                     <div className="text-2xl font-bold text-gray-900">
-                      Rs. {clients.reduce((acc, client) => acc + (parseFloat(client.totalPayment || '0') - parseFloat(client.duePayment || '0')), 0).toLocaleString('en-IN')}
+                      {clients.reduce((acc, client) => acc + (parseFloat(client.initialPayment || '0') + parseFloat(client.midPayment || '0') + parseFloat(client.finalPayment || '0')), 0).toLocaleString('en-IN')}
                     </div>
                   </div>
                   <div className="text-sm text-gray-600">Total Revenue</div>
@@ -186,7 +209,7 @@ const Page = () => {
             <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-blue-50 rounded-lg">
-                  <AlertCircle className="w-5 h-5 text-blue-600" />
+                  <AlertCircle className="w-5 h-5 text-red-600" />
                 </div>
                 <div>
                   <div className="text-sm text-gray-600">Pending Payments</div>
@@ -240,7 +263,7 @@ const Page = () => {
                 </select>
               </div>
               <div className="relative">
-                <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-bold">रु</span>
                 <select
                   value={paymentFilter}
                   onChange={(e) => setPaymentFilter(e.target.value)}
@@ -257,8 +280,13 @@ const Page = () => {
 
         {/* Payment Edit Modal */}
         {editPayment && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
+          <div 
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setEditPayment(null);
+            }}
+          >
+            <div className="bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] flex flex-col">
               <div className="flex items-center justify-between p-6 border-b border-gray-200">
                 <h2 className="text-xl font-bold text-gray-900">Update Payment</h2>
                 <button 
@@ -268,42 +296,84 @@ const Page = () => {
                   <X className="w-6 h-6" />
                 </button>
               </div>
-              <div className="p-6">
+              <div className="flex-1 overflow-y-auto p-6">
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Project Payment</label>
                     <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-bold">रु</span>
                       <input 
                         type="text" 
-                        value={editPayment.totalPayment} 
-                        onChange={(e) => {
-                          const total = e.target.value;
-                          const received = editPayment.receivedPayment || '0';
-                          const due = (parseFloat(total || '0') - parseFloat(received)).toString();
-                          setEditPayment({...editPayment, totalPayment: total, duePayment: due});
-                        }} 
-                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                        value={editPayment.projectPayment} 
+                        readOnly
+                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed"
                         placeholder="0"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Received Payment</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Initial Payment</label>
                     <div className="relative">
                       <CheckCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                       <input 
                         type="text" 
-                        value={editPayment.receivedPayment} 
-                        onChange={(e) => {
-                          const received = e.target.value;
-                          const total = editPayment.totalPayment || '0';
-                          const due = (parseFloat(total) - parseFloat(received || '0')).toString();
-                          setEditPayment({...editPayment, receivedPayment: received, duePayment: due});
-                        }} 
-                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                        value={editPayment.initialPayment} 
+                        readOnly
+                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed"
                         placeholder="0"
                       />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Mid Payment</label>
+                      <div className="relative">
+                        <CheckCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input 
+                          type="text" 
+                          value={editPayment.midPayment} 
+                          onChange={(e) => {
+                            const client = clients.find(c => c._id === editPayment.id);
+                            if (client?.midPaymentDate) return;
+                            const mid = e.target.value;
+                            const initial = editPayment.initialPayment || '0';
+                            const final = editPayment.finalPayment || '0';
+                            const project = editPayment.projectPayment || '0';
+                            const due = (parseFloat(project) - (parseFloat(initial) + parseFloat(mid || '0') + parseFloat(final))).toString();
+                            setEditPayment({...editPayment, midPayment: mid, duePayment: due});
+                          }} 
+                          readOnly={!!clients.find(c => c._id === editPayment.id)?.midPaymentDate}
+                          className={`w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                            clients.find(c => c._id === editPayment.id)?.midPaymentDate ? 'bg-gray-50 cursor-not-allowed' : 'bg-white'
+                          }`}
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Final Payment</label>
+                      <div className="relative">
+                        <CheckCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input 
+                          type="text" 
+                          value={editPayment.finalPayment} 
+                          onChange={(e) => {
+                            const client = clients.find(c => c._id === editPayment.id);
+                            if (client?.finalPaymentDate) return;
+                            const final = e.target.value;
+                            const initial = editPayment.initialPayment || '0';
+                            const mid = editPayment.midPayment || '0';
+                            const project = editPayment.projectPayment || '0';
+                            const due = (parseFloat(project) - (parseFloat(initial) + parseFloat(mid) + parseFloat(final || '0'))).toString();
+                            setEditPayment({...editPayment, finalPayment: final, duePayment: due});
+                          }} 
+                          readOnly={!!clients.find(c => c._id === editPayment.id)?.finalPaymentDate}
+                          className={`w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                            clients.find(c => c._id === editPayment.id)?.finalPaymentDate ? 'bg-gray-50 cursor-not-allowed' : 'bg-white'
+                          }`}
+                          placeholder="0"
+                        />
+                      </div>
                     </div>
                   </div>
                   <div>
@@ -320,7 +390,9 @@ const Page = () => {
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-3 mt-6">
+              </div>
+              <div className="border-t border-gray-200 p-6">
+                <div className="flex gap-3">
                   <button 
                     onClick={handleUpdatePayment} 
                     className="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
@@ -342,21 +414,18 @@ const Page = () => {
 
         {/* Client Details Modal */}
         {viewClient && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div 
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setViewClient(null);
+            }}
+          >
             <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
               {/* Modal Header */}
               <div className="border-b border-gray-200 px-6 py-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-2xl font-bold text-gray-900">Client Details</h2>
-                    <p className="text-gray-600 mt-1">{viewClient.companyName}</p>
-                  </div>
-                  <button 
-                    onClick={() => setViewClient(null)} 
-                    className="text-gray-400 hover:text-gray-600 transition-colors p-1"
-                  >
-                    <X className="w-6 h-6" />
-                  </button>
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">Client Details</h2>
+                  <p className="text-gray-600 mt-1">{viewClient.companyName}</p>
                 </div>
               </div>
               
@@ -373,14 +442,15 @@ const Page = () => {
                         <div>
                           <h3 className="text-xl font-bold text-gray-900">{viewClient.clientName}</h3>
                           <div className="flex items-center gap-3 mt-1">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
-                              <CheckCircle className="w-3.5 h-3.5" />
-                              {viewClient.clientStatus}
-                            </span>
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
                               {getCategoryIcon(viewClient.category)}
                               {viewClient.category}
                             </span>
+                            {viewClient.subCategory && (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">
+                                {viewClient.subCategory}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -425,20 +495,43 @@ const Page = () => {
                       <h3 className="text-lg font-bold text-gray-900">Financial Details</h3>
                     </div>
                     <div className="p-5">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
                         <div className="bg-gray-50 rounded-lg p-4">
                           <div className="flex items-center gap-2 mb-2">
-                            <DollarSign className="w-4 h-4 text-gray-600" />
-                            <span className="text-sm text-gray-600">Total Payment</span>
+                            <span className="text-base font-bold text-gray-600">रु</span>
+                            <span className="text-sm text-gray-600">Project Payment</span>
                           </div>
-                          <p className="text-xl font-bold text-gray-900">Rs. {viewClient.totalPayment || '0'}</p>
+                          <p className="text-xl font-bold text-gray-900">Rs. {viewClient.projectPayment || '0'}</p>
                         </div>
                         <div className="bg-green-50 rounded-lg p-4">
                           <div className="flex items-center gap-2 mb-2">
-                            <CheckCircle className="w-4 h-4 text-green-600" />
-                            <span className="text-sm text-gray-600">Received</span>
+                            <CheckCircle className="w-4 h-4 text-orange-400" />
+                            <span className="text-sm text-gray-600">Initial Payment</span>
                           </div>
-                          <p className="text-xl font-bold text-green-700">Rs. {viewClient.receivedPayment || '0'}</p>
+                          <p className="text-xl font-bold text-orange-600">Rs. {viewClient.initialPayment || '0'}</p>
+                          {viewClient.initialPaymentDate && (
+                            <p className="text-sm font-semibold text-orange-400 mt-2">{new Date(viewClient.initialPaymentDate).toLocaleDateString()}</p>
+                          )}
+                        </div>
+                        <div className="bg-blue-50 rounded-lg p-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <CheckCircle className="w-4 h-4 text-blue-600" />
+                            <span className="text-sm text-gray-600">Mid Payment</span>
+                          </div>
+                          <p className="text-xl font-bold text-blue-700">Rs. {viewClient.midPayment || '0'}</p>
+                          {viewClient.midPaymentDate && (
+                            <p className="text-sm font-semibold text-blue-600 mt-2">{new Date(viewClient.midPaymentDate).toLocaleDateString()}</p>
+                          )}
+                        </div>
+                        <div className="bg-purple-50 rounded-lg p-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <CheckCircle className="w-4 h-4 text-green-600" />
+                            <span className="text-sm text-gray-600">Final Payment</span>
+                          </div>
+                          <p className="text-xl font-bold text-green-700">Rs. {viewClient.finalPayment || '0'}</p>
+                          {viewClient.finalPaymentDate && (
+                            <p className="text-sm font-semibold text-green-600 mt-2">{new Date(viewClient.finalPaymentDate).toLocaleDateString()}</p>
+                          )}
                         </div>
                         <div className={`rounded-lg p-4 ${parseFloat(viewClient.duePayment || '0') > 0 ? 'bg-red-50' : 'bg-gray-50'}`}>
                           <div className="flex items-center gap-2 mb-2">
@@ -456,19 +549,56 @@ const Page = () => {
                             setViewClient(null);
                             setEditPayment({ 
                               id: viewClient._id, 
-                              totalPayment: viewClient.totalPayment || '0', 
-                              receivedPayment: viewClient.receivedPayment || '0',
+                              projectPayment: viewClient.projectPayment || '0', 
+                              initialPayment: viewClient.initialPayment || '0',
+                              midPayment: viewClient.midPayment || '0',
+                              finalPayment: viewClient.finalPayment || '0',
                               duePayment: viewClient.duePayment || '0'
                             });
                           }}
                           className="mt-4 w-full bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
                         >
-                          <DollarSign className="w-4 h-4" />
+                          <span className="font-bold">रु</span>
                           Update Payment
                         </button>
                       )}
                     </div>
                   </div>
+
+                  {/* Project Timeline */}
+                  {viewClient.projectTimeline && (
+                    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                      <div className="border-b border-gray-200 px-5 py-4">
+                        <h3 className="text-lg font-bold text-gray-900">Project Development Timeline</h3>
+                      </div>
+                      <div className="p-5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="bg-blue-50 rounded-lg p-4">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Calendar className="w-5 h-5 text-blue-600" />
+                              <span className="text-sm text-gray-600">Start Date</span>
+                            </div>
+                            <p className="text-xl font-bold text-blue-700">{new Date().toLocaleDateString()}</p>
+                          </div>
+                          <div className="bg-green-50 rounded-lg p-4">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Calendar className="w-5 h-5 text-green-600" />
+                              <span className="text-sm text-gray-600">Expected Completion</span>
+                            </div>
+                            <p className="text-xl font-bold text-green-700">
+                              {new Date(Date.now() + parseInt(viewClient.projectTimeline) * 24 * 60 * 60 * 1000).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-4 bg-gray-50 rounded-lg p-4">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-gray-600">Duration</span>
+                            <span className="text-lg font-bold text-gray-900">{viewClient.projectTimeline} Days</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Project Requirements */}
                   <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
@@ -517,23 +647,19 @@ const Page = () => {
                         <h3 className="text-lg font-bold text-gray-900">Attachments</h3>
                       </div>
                       <div className="p-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           {viewClient.files.map((file, idx) => (
                             <a 
                               key={idx} 
                               href={`${process.env.NEXT_PUBLIC_API_URL}/${file.path}`} 
                               target="_blank" 
                               rel="noopener noreferrer"
-                              className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                              className="flex flex-col items-center justify-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                             >
-                              <div className="flex items-center gap-3">
-                                <FileText className="w-5 h-5 text-gray-600" />
-                                <div>
-                                  <div className="font-medium text-gray-900">{file.type}</div>
-                                  <div className="text-sm text-gray-600 truncate">{file.path.split('/').pop()}</div>
-                                </div>
-                              </div>
-                              <Download className="w-5 h-5 text-gray-400" />
+                              <FileText className="w-8 h-8 text-gray-600 mb-2" />
+                              <div className="font-medium text-gray-900 text-center">{file.type}</div>
+                              <div className="text-xs text-gray-500 truncate max-w-full mt-1">{file.path.split('/').pop()}</div>
+                              <Download className="w-4 h-4 text-gray-400 mt-2" />
                             </a>
                           ))}
                         </div>
@@ -557,10 +683,24 @@ const Page = () => {
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {dateClients.map((client) => (
+              {dateClients.map((client) => {
+                const isPaid = parseFloat(client.duePayment || '0') === 0;
+                const isExpiringSoon = client.projectTimeline ? (() => {
+                  const completionDate = new Date(new Date(client.date).getTime() + parseInt(client.projectTimeline) * 24 * 60 * 60 * 1000);
+                  const daysUntilCompletion = Math.ceil((completionDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+                  return daysUntilCompletion <= 5 && daysUntilCompletion >= 0;
+                })() : false;
+                
+                const cardColor = isPaid 
+                  ? 'bg-green-100 border-green-300' 
+                  : isExpiringSoon 
+                    ? 'bg-red-100 border-red-300' 
+                    : 'bg-white border-gray-200';
+                
+                return (
                 <div 
                   key={client._id} 
-                  className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer group"
+                  className={`${cardColor} border-2 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer group`}
                   onClick={() => setViewClient(client)}
                 >
                   <div className="p-4">
@@ -571,7 +711,7 @@ const Page = () => {
                             <User className="w-5 h-5 text-blue-600" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h3 className="font-bold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
+                            <h3 className="font-bold text-gray-900 truncate transition-colors">
                               {client.clientName}
                             </h3>
                             <div className="flex items-center gap-2 mt-1">
@@ -596,11 +736,6 @@ const Page = () => {
                       </div>
                       
                       <div className="flex flex-col items-end gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
-                          <CheckCircle className="w-3 h-3" />
-                          Final Client
-                        </span>
-                        
                         <div className="flex items-center gap-2">
                           {parseFloat(client.duePayment || '0') > 0 ? (
                             <button 
@@ -608,8 +743,10 @@ const Page = () => {
                                 e.stopPropagation(); 
                                 setEditPayment({ 
                                   id: client._id, 
-                                  totalPayment: client.totalPayment || '0', 
-                                  receivedPayment: client.receivedPayment || '0',
+                                  projectPayment: client.projectPayment || '0', 
+                                  initialPayment: client.initialPayment || '0',
+                                  midPayment: client.midPayment || '0',
+                                  finalPayment: client.finalPayment || '0',
                                   duePayment: client.duePayment || '0'
                                 }); 
                               }}
@@ -624,22 +761,12 @@ const Page = () => {
                               Paid
                             </span>
                           )}
-                          <button 
-                            onClick={(e) => { 
-                              e.stopPropagation(); 
-                              setViewClient(client);
-                            }}
-                            className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                            title="View Details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              ))}
+              );})}
             </div>
           </div>
         ))}

@@ -1,10 +1,12 @@
 'use client'
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const NavBar = () => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -36,7 +38,9 @@ const NavBar = () => {
           <li>
             <Link
               href="/addClient"
-              className="hover:text-gray-800 transition-colors duration-200 relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 after:bg-black hover:after:w-full after:transition-all after:duration-300"
+              className={`hover:text-gray-800 transition-colors duration-200 relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:bg-black after:transition-all after:duration-300 ${
+                pathname === '/addClient' ? 'after:w-full' : 'after:w-0 hover:after:w-full hover:text-xl'
+              }`}
             >
               Add Client
             </Link>
@@ -44,17 +48,21 @@ const NavBar = () => {
           <li>
             <Link
               href="/followup"
-              className="hover:text-gray-800 transition-colors duration-200 relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 after:bg-black hover:after:w-full after:transition-all after:duration-300"
+              className={`hover:text-gray-800 transition-colors duration-200 relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:bg-black after:transition-all after:duration-300 ${
+                pathname === '/followup' ? 'after:w-full' : 'after:w-0 hover:after:w-full hover:text-xl'
+              }`}
             >
-              FollowupClient
+              Ongoing Client
             </Link>
           </li>
           <li>
             <Link
               href="/final"
-              className="hover:text-gray-800 transition-colors duration-200 relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 after:bg-black hover:after:w-full after:transition-all after:duration-300"
+              className={`hover:text-gray-800 transition-colors duration-200 relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:bg-black after:transition-all after:duration-300 ${
+                pathname === '/final' ? 'after:w-full' : 'after:w-0 hover:after:w-full hover:text-xl'
+              }`}
             >
-              FinalClient
+              Client
             </Link>
           </li>
         </ul>
@@ -77,7 +85,9 @@ const NavBar = () => {
               <Link
                 href="/addClient"
                 onClick={() => setMenuOpen(false)}
-                className="hover:text-gray-800 transition-colors duration-200 py-2 block hover:bg-gray-50 px-3 rounded-lg"
+                className={`hover:text-gray-800 transition-colors duration-200 py-2 block hover:bg-gray-50 px-3 rounded-lg ${
+                  pathname === '/addClient' ? 'bg-gray-100 font-semibold' : ''
+                }`}
               >
                 Add Client
               </Link>
@@ -86,18 +96,22 @@ const NavBar = () => {
               <Link
                 href="/followup"
                 onClick={() => setMenuOpen(false)}
-                className="hover:text-gray-800 transition-colors duration-200 py-2 block hover:bg-gray-50 px-3 rounded-lg"
+                className={`hover:text-gray-800 transition-colors duration-200 py-2 block hover:bg-gray-50 px-3 rounded-lg ${
+                  pathname === '/followup' ? 'bg-gray-100 font-semibold' : ''
+                }`}
               >
-                Followup Client
+                Ongoing Client
               </Link>
             </li>
             <li>
               <Link
                 href="/final"
                 onClick={() => setMenuOpen(false)}
-                className="hover:text-gray-800 transition-colors duration-200 py-2 block hover:bg-gray-50 px-3 rounded-lg"
+                className={`hover:text-gray-800 transition-colors duration-200 py-2 block hover:bg-gray-50 px-3 rounded-lg ${
+                  pathname === '/final' ? 'bg-gray-100 font-semibold' : ''
+                }`}
               >
-                Final Client
+                Client
               </Link>
             </li>
           </ul>

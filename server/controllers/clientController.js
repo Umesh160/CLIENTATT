@@ -42,15 +42,30 @@ export const getClientById = async (req, res) => {
 export const updateClient = async (req, res) => {
     try {
         const clientData = JSON.parse(req.body.data || '{}');
-        const files = [];
+        const newFiles = [];
         
         if (req.files) {
-            if (req.files.proposal) files.push({ type: 'Proposal', path: req.files.proposal[0].path });
-            if (req.files.quotation) files.push({ type: 'Quotation', path: req.files.quotation[0].path });
-            if (req.files.contract) files.push({ type: 'Contract', path: req.files.contract[0].path });
+            if (req.files.proposal) newFiles.push({ type: 'Proposal', path: req.files.proposal[0].path });
+            if (req.files.quotation) newFiles.push({ type: 'Quotation', path: req.files.quotation[0].path });
+            if (req.files.contract) newFiles.push({ type: 'Contract', path: req.files.contract[0].path });
         }
         
-        if (files.length > 0) clientData.files = files;
+        if (newFiles.length > 0) {
+            const existingClient = await Client.findById(req.params.id);
+            const existingFiles = existingClient?.files || [];
+            const updatedFiles = [...existingFiles];
+            
+            newFiles.forEach(newFile => {
+                const existingIndex = updatedFiles.findIndex(f => f.type === newFile.type);
+                if (existingIndex >= 0) {
+                    updatedFiles[existingIndex] = newFile;
+                } else {
+                    updatedFiles.push(newFile);
+                }
+            });
+            
+            clientData.files = updatedFiles;
+        }
         
         const client = await Client.findByIdAndUpdate(req.params.id, clientData, { new: true, runValidators: true });
         if (!client) return res.status(404).json({ error: 'Client not found' });
