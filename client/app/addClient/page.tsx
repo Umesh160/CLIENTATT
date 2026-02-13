@@ -200,7 +200,7 @@ export default function Home() {
     </span>
           </div>
 
-          {formData.category && (
+        
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Sub Category
@@ -218,11 +218,9 @@ export default function Home() {
                 ))}
               </datalist>
             </div>
-          )}
+        
 
-
-
-          <div className='relative'>
+          <div className='relative md:col-span-2'>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Client Status
             </label>

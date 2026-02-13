@@ -219,19 +219,6 @@ const Page = () => {
                 </div>
               </div>
             </div>
-            {/* <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-purple-50 rounded-lg">
-                  <Layers className="w-5 h-5 text-purple-600" />
-                </div>
-                <div>
-                  <div className="text-sm text-gray-600">Total Categories</div>
-                  <div className="text-xl font-bold text-gray-900">
-                    {new Set(clients.map(c => c.category)).size}
-                  </div>
-                </div>
-              </div>
-            </div> */}
           </div>
 
           {/* Search and Filters */}
@@ -682,7 +669,7 @@ const Page = () => {
                 <p className="text-gray-600">{dateClients.length} client{dateClients.length !== 1 ? 's' : ''}</p>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-rows-1 gap-4">
               {dateClients.map((client) => {
                 const isPaid = parseFloat(client.duePayment || '0') === 0;
                 const isExpiringSoon = client.projectTimeline ? (() => {
@@ -700,7 +687,7 @@ const Page = () => {
                 return (
                 <div 
                   key={client._id} 
-                  className={`${cardColor} border-2 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer group`}
+                  className={`${cardColor} border-4 w-full rounded-lg shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer group`}
                   onClick={() => setViewClient(client)}
                 >
                   <div className="p-4">

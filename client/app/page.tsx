@@ -91,7 +91,7 @@ const page = () => {
         {/* Summary card for total clients */}
         <div className="mt-8 bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
           <h2 className="text-xl font-bold text-gray-900 mb-4">Summary</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
             <div className="text-center">
               <div className="text-sm text-gray-600 mb-1">Total Clients</div>
               <div className="text-2xl font-bold text-gray-900">
@@ -99,16 +99,10 @@ const page = () => {
               </div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-gray-600 mb-1">Active Pipeline</div>
-              <div className="text-2xl font-bold text-blue-600">
-                {stats.followUp}
-              </div>
-            </div>
-            <div className="text-center">
               <div className="text-sm text-gray-600 mb-1">Conversion Rate</div>
               <div className="text-2xl font-bold text-green-600">
-                {stats.final + stats.followUp > 0 
-                  ? `${Math.round((stats.final / (stats.final + stats.followUp)) * 100)}%`
+                {stats.followUp + stats.final + stats.rejected > 0 
+                  ? `${Math.round((stats.final / (stats.followUp + stats.final + stats.rejected)) * 100)}%`
                   : '0%'}
               </div>
             </div>
